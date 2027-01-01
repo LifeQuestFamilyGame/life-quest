@@ -104,15 +104,15 @@ function CheckupRow({ r, rolling }) {
   );
 }
 
-export function Checkup({ player, checkup, onRoll, onFinish, busy, finishLabel }) {
+export function Checkup({ player, checkup, onRoll, onFinish, busy, finishLabel, holiday }) {
   const { rolling, faces } = useDiceReveal(checkup ? 'have' : 'none', 1600);
   if (!checkup) {
     return (
       <div className="card stack center" style={{ maxWidth: 720, margin: '0 auto', alignItems: 'center' }}>
         <p className="kicker">Weekly check-up</p>
-        <h1 className="display" style={{ fontSize: 40 }}>Four rolls judge your whole week</h1>
-        <div className="dice"><Die n={6} /><Die n={6} /></div>
-        <button type="button" className="btn primary" disabled={busy} onClick={onRoll}>Roll my check-up</button>
+        <h1 className="display" style={{ fontSize: 40 }}>{holiday ? 'No check-up on holiday' : 'Four rolls judge your whole week'}</h1>
+        {holiday ? <p>Enjoy your holiday. Your bank still pays interest.</p> : <div className="dice"><Die n={6} /><Die n={6} /></div>}
+        <button type="button" className="btn primary" disabled={busy} onClick={onRoll}>{holiday ? 'Collect bank interest' : 'Roll my check-up'}</button>
       </div>
     );
   }
@@ -122,7 +122,8 @@ export function Checkup({ player, checkup, onRoll, onFinish, busy, finishLabel }
         <div><p className="kicker">Weekly check-up</p><h1 className="display" style={{ fontSize: 36 }}>How your week went</h1></div>
         {checkup.rolls.length > 0 && <div className="dice" style={{ gap: 12 }}><Die size={64} n={rolling ? faces[0] : checkup.rolls[0].d1} rolling={rolling} /><Die size={64} n={rolling ? faces[1] : checkup.rolls[0].d2} rolling={rolling} /></div>}
       </div>
-      {checkup.firstWeek && <p className="panel" style={{ background: 'var(--sun-soft)' }}>This was your first week, so there are no check-up rolls yet. Your first real check-up is next Sunday.</p>}
+      {checkup.holiday && <p className="panel" style={{ background: 'var(--leaf-soft)' }}>Holiday week: no check-up rolls, so nothing can go wrong. Enjoy!</p>}
+      {checkup.firstWeek && !checkup.holiday && <p className="panel" style={{ background: 'var(--sun-soft)' }}>This was your first week, so there are no check-up rolls yet. Your first real check-up is next Sunday.</p>}
       {checkup.rolls.map((r) => <CheckupRow key={r.stat} r={r} rolling={rolling} />)}
       {!rolling && (
         <>

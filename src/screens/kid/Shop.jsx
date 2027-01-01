@@ -158,18 +158,18 @@ export function Room({ player, onEquip, onBack, busy }) {
   );
 }
 
-export function FoodAdventure({ player, onSubmit, onBack, busy, used }) {
+export function FoodAdventure({ player, onSubmit, onBack, busy, used, holiday }) {
   const [food, setFood] = useState('');
   const [rating, setRating] = useState('');
   return (
     <div className="card stack" style={{ maxWidth: 680, margin: '0 auto', width: '100%' }}>
       <div className="row wrap" style={{ justifyContent: 'space-between' }}>
-        <div><p className="kicker">Weekly bonus</p><h1 className="display" style={{ fontSize: 40 }}>Food Adventure</h1></div>
+        <div><p className="kicker">{holiday ? 'Holiday bonus: one a day' : 'Weekly bonus'}</p><h1 className="display" style={{ fontSize: 40 }}>Food Adventure</h1></div>
         <button type="button" className="btn small" onClick={onBack}>Back</button>
       </div>
-      {used ? <p className="panel" style={{ background: 'var(--leaf-soft)' }}>You've done this week's Food Adventure. A new one opens on Monday.</p> : (
+      {used ? <p className="panel" style={{ background: 'var(--leaf-soft)' }}>{holiday ? "You've done today's Food Adventure. Try another new food tomorrow!" : "You've done this week's Food Adventure. A new one opens on Monday."}</p> : (
         <>
-          <p>Try one new food this week, even a single bite. It's worth <strong>50 XP and 50 koins</strong>, or <strong>double</strong> if it's healthy. Skipping it costs nothing.</p>
+          <p>Try one new food {holiday ? 'today' : 'this week'}, even a single bite. It's worth <strong>50 XP and 50 koins</strong>, or <strong>double</strong> if it's healthy. Skipping it costs nothing.</p>
           <label className="field">What did you try?<input type="text" maxLength={40} value={food} onInput={(e) => setFood(e.currentTarget.value)} placeholder="Like salmon, or a kiwi fruit" /></label>
           <div className="stack" style={{ gap: 8 }}>
             <p style={{ fontWeight: 700 }}>What did you think?</p>

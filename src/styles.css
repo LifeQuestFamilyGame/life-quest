@@ -128,8 +128,8 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-weight: 700;
 /* Parent phone layout */
 .gm { max-width: 640px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; }
 .gm main { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
-.gm nav { position: sticky; bottom: 0; background: var(--paper); border-top: 3px solid var(--ink); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding-bottom: env(safe-area-inset-bottom); }
-.gm nav button { appearance: none; border: 0; background: none; min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13px; font-weight: 700; color: var(--muted); position: relative; }
+.gm nav { position: sticky; bottom: 0; background: var(--paper); border-top: 3px solid var(--ink); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding-bottom: env(safe-area-inset-bottom); }
+.gm nav button { appearance: none; border: 0; background: none; min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 700; color: var(--muted); position: relative; }
 .gm nav button[aria-current="page"] { background: var(--sun-pale); color: var(--ink); }
 .gm nav .count { position: absolute; top: 6px; right: calc(50% - 26px); background: var(--red); color: #fff; border-radius: 999px; min-width: 20px; height: 20px; font-size: 12px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--ink); }
 .iconbtn { width: 46px; height: 46px; border-radius: 12px; border: 2px solid var(--ink); background: var(--paper); display: inline-flex; align-items: center; justify-content: center; flex: none; }
@@ -140,3 +140,11 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-weight: 700;
 
 .gm .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 .stat-row { display: grid; grid-template-columns: 28px 70px minmax(0, 1fr) 34px 24px; align-items: center; gap: 8px; }
+
+/* On/off switch (Habits page) */
+.switch { flex: none; display: inline-flex; }
+.switch input { appearance: none; -webkit-appearance: none; margin: 0; width: 58px; height: 34px; border-radius: 999px; border: 2px solid var(--ink); background: var(--grey-soft); position: relative; cursor: pointer; transition: background .15s; }
+.switch input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 999px; background: #fff; border: 2px solid var(--ink); transition: transform .15s; }
+.switch input:checked { background: var(--leaf-dark); }
+.switch input:checked::after { transform: translateX(24px); }
+.switch input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

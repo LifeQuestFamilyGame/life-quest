@@ -327,6 +327,19 @@ export function makeActions(store) {
       });
     },
 
+    // Habits page: change one or more boys' plans. fn gets a copy of each plan and returns the new one.
+    async updatePlan(pids, fn) {
+      return T(async (tx) => {
+        const ps = await Promise.all(pids.map((id) => tx.get(playerPath(id))));
+        ps.forEach((p0, i) => {
+          if (!p0) return;
+          const cur = JSON.parse(JSON.stringify(p0.plan || { habits: {}, holidays: [] }));
+          cur.habits = cur.habits || {}; cur.holidays = cur.holidays || [];
+          tx.set(playerPath(pids[i]), E.setPlan(p0, fn(cur)));
+        });
+      });
+    },
+
     async setPause(pid, paused) {
       return T(async (tx) => {
         const p0 = await tx.get(playerPath(pid));

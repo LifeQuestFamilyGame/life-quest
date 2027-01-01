@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'preact/hooks';
 import * as D from '../../engine/dates.js';
 import { levelInfo } from '../../engine/rules.js';
+import * as E from '../../engine/engine.js';
 import { playerPath, dayPath } from '../../data/actions.js';
 import { Hud, Hero, Pet, Koin, Flame, Shield, StatsPanel, useDoc, useQuery, useToast, Loading, fmt } from '../../ui/components.jsx';
-import { CheckIn } from './CheckIn.jsx';
+import { CheckIn, QuestPanel } from './CheckIn.jsx';
 import { HabitRollResult, LifeRollResult } from './Rolls.jsx';
 import { Choice } from './Choice.jsx';
 import { Payday, Checkup } from './Sunday.jsx';
@@ -82,12 +83,12 @@ export function KidApp({ store, actions, pid, header }) {
     onRequest={(id) => run(() => actions.requestReward(pid, id), 'Sent to Mum and Dad!')} onBuy={(id) => run(() => actions.buy(pid, id), "It's yours!")} />;
   else if (view === 'bank') body = <Bank player={player} busy={busy} onBack={() => setView('play')} onMove={(n, dir) => run(() => actions.bank(pid, n, dir), dir === 'in' ? 'Banked!' : 'Moved to your wallet')} />;
   else if (view === 'room') body = <Room player={player} busy={busy} onBack={() => setView('play')} onEquip={(c) => run(() => actions.equip(pid, c))} />;
-  else if (view === 'food') body = <FoodAdventure player={player} busy={busy} used={player.food?.week === D.weekStart(date)} onBack={() => setView('play')}
+  else if (view === 'food') body = <FoodAdventure player={player} busy={busy} used={E.foodUsed(player, date)} holiday={!!E.inHoliday(player, date)} onBack={() => setView('play')}
     onSubmit={async (f, r) => { const ok = await run(() => actions.foodAdventure(pid, f, r), 'Sent! Mum or Dad will approve it.'); if (ok) setView('play'); }} />;
   else if (stage === 'payday') body = player.week.paydayDone
     ? <Payday player={player} payday={late ? doc.latePayday : doc.payday} late={late} busy={busy} onBank={(n) => run(() => actions.bank(pid, n, 'in'))} onNext={() => setPaydayAck(true)} />
     : <Loading text="Counting your koins…" />;
-  else if (stage === 'checkup') body = <Checkup player={player} checkup={null} busy={busy} finishLabel="" onRoll={() => run(() => actions.checkup(pid))} onFinish={() => {}} />;
+  else if (stage === 'checkup') body = <Checkup player={player} checkup={null} holiday={!!E.inHoliday(player, date)} busy={busy} finishLabel="" onRoll={() => run(() => actions.checkup(pid))} onFinish={() => {}} />;
   else if (stage === 'checkupView') body = <Checkup player={player} checkup={late ? doc.lateCheckup : doc.checkup} busy={busy}
     finishLabel={late ? 'On to today' : 'Finish today'} onFinish={() => { if (late) { setLateAck(true); setPaydayAck(false); } else run(() => actions.complete(pid)); }} />;
   else if (stage === 'checkin') body = <CheckIn player={player} date={date} weekDocs={weekDocs} prevDoc={weekDocs[D.addDays(date, -1)]} busy={busy}
@@ -121,7 +122,7 @@ function Done({ player, doc, date, claims, onGo, onDismiss }) {
   const ev = doc.streakEvents || {};
   const L = levelInfo(player.xp);
   const pending = (claims || []).filter((c) => c.kind !== 'food');
-  const foodUsed = player.food?.week === D.weekStart(date);
+  const foodUsed = E.foodUsed(player, date);
   return (
     <div className="split side-left">
       <section className="card stack" style={{ alignItems: 'center', background: player.tint }}>
@@ -142,6 +143,7 @@ function Done({ player, doc, date, claims, onGo, onDismiss }) {
             <button type="button" className="linkbtn" style={{ alignSelf: 'flex-start' }} onClick={onDismiss}>Got it</button>
           </div>
         )}
+        <QuestPanel player={player} />
         {pending.length > 0 && <p className="panel" style={{ background: 'var(--sun-pale)' }}>{pending.length} {pending.length === 1 ? 'habit is' : 'habits are'} waiting for Mum or Dad. {fmt(pending.reduce((s, c) => s + c.coins, 0))} koins will land when they approve.</p>}
         <div className="tiles">
           <button type="button" className="btn primary" onClick={() => onGo('shop')}>Shop</button>

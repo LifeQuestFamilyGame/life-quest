@@ -10,6 +10,7 @@ import { HeroHead, Hero, Koin, Flame, Shield, StatIcon, Tick, Cross, useDoc, use
 import { KidApp, useWeekDocs } from '../kid/KidApp.jsx';
 import { CheckIn } from '../kid/CheckIn.jsx';
 import { Shop, Room } from '../kid/Shop.jsx';
+import { HabitsPage } from './Habits.jsx';
 
 const KID_NAMES = { kaelen: 'Kaelen', xavier: 'Xavier' };
 
@@ -56,11 +57,12 @@ export function ParentApp({ store, actions, me, header }) {
         </header>
         {tab === 'approvals' && <Approvals {...{ players, claims, requests, actions, run, busy, by }} />}
         {tab === 'boys' && <Boys {...{ store, players, actions, run, busy, by, setPlayAs }} />}
+        {tab === 'habits' && <HabitsPage {...{ players, actions, run, busy }} />}
         {tab === 'rewards' && <Rewards {...{ requests, players, actions, run, busy, by }} />}
         {tab === 'me' && me2 && <MyHero {...{ store, actions, player: me2, run, busy }} />}
       </main>
       <nav aria-label="Game Master">
-        {[['approvals', 'Approvals'], ['boys', 'The boys'], ['rewards', 'Rewards'], ['me', 'My hero']].map(([k, label]) => (
+        {[['approvals', 'Approvals'], ['boys', 'The boys'], ['habits', 'Habits'], ['rewards', 'Rewards'], ['me', 'My hero']].map(([k, label]) => (
           <button key={k} type="button" aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>
             {k === 'approvals' && count > 0 && <span className="count">{count}</span>}
             <NavIcon k={k} />{label}
@@ -75,6 +77,7 @@ export function ParentApp({ store, actions, me, header }) {
 function NavIcon({ k }) {
   if (k === 'approvals') return <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#157A4E" stroke="#1D2A4D" stroke-width="2" /><path d="M7.5 12.5l3 3 6-6" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>;
   if (k === 'boys') return <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="9" r="3.5" fill="#FFF1C9" stroke="#1D2A4D" stroke-width="2" /><circle cx="16" cy="9" r="3.5" fill="#DDF6EA" stroke="#1D2A4D" stroke-width="2" /><path d="M3 20c0-3.5 2.5-5.5 5.5-5.5S14 16.5 14 20M10.5 20c0-3.5 2.5-5.5 5.5-5.5s5.5 2 5.5 5.5" stroke="#1D2A4D" stroke-width="2" fill="none" stroke-linecap="round" /></svg>;
+  if (k === 'habits') return <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2" fill="#E8E3FF" stroke="#1D2A4D" stroke-width="2" /><path d="M7.5 8.5l1.5 1.5 2.5-3M7.5 15l1.5 1.5 2.5-3M13.5 9h3.5M13.5 15.5h3.5" stroke="#1D2A4D" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>;
   if (k === 'rewards') return <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="2" fill="#FFC93C" stroke="#1D2A4D" stroke-width="2" /><path d="M3 13h18M12 9v12M12 9c-2-4-7-4-6-1s6 1 6 1c2-4 7-4 6-1s-6 1-6 1" stroke="#1D2A4D" stroke-width="2" fill="none" stroke-linejoin="round" /></svg>;
   return <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="#E8E3FF" stroke="#1D2A4D" stroke-width="2" /><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7" fill="#E8E3FF" stroke="#1D2A4D" stroke-width="2" /></svg>;
 }
@@ -194,7 +197,7 @@ function Boys({ store, players, actions, run, busy, by, setPlayAs }) {
               <button type="button" className="btn small" onClick={() => setSheet({ type: 'excuse', id })}>Excuse a session</button>
               <button type="button" className="btn small" onClick={() => setSheet({ type: 'spot', id })}>Spot check</button>
               <button type="button" className="btn small" onClick={() => setSheet({ type: 'bonus', id })}>Give a bonus</button>
-              {!p.unlocked?.martial && !(p.deck.queue || []).some((q) => q.cardId === E.DOJO_CARD) && <button type="button" className="btn small" disabled={busy} onClick={() => run(() => actions.sendCard(id, E.DOJO_CARD), `The martial arts card is in ${p.name}'s next choice`)}>Send martial arts card</button>}
+              {!p.unlocked?.martial && p.plan?.habits?.martial?.on !== false && !(p.deck.queue || []).some((q) => q.cardId === E.DOJO_CARD) && <button type="button" className="btn small" disabled={busy} onClick={() => run(() => actions.sendCard(id, E.DOJO_CARD), `The martial arts card is in ${p.name}'s next choice`)}>Send martial arts card</button>}
               <button type="button" className="btn small" disabled={busy} onClick={() => run(() => actions.setPause(id, !p.streak.paused), p.streak.paused ? 'Streak running again' : 'Streak paused')}>{p.streak.paused ? 'Resume streak' : 'Pause streak'}</button>
               <button type="button" className="btn small" onClick={() => setPlayAs(id)}>Open his game</button>
             </div>
@@ -264,10 +267,11 @@ function BoySheet({ store, sheet, player, actions, run, busy, by, close }) {
   const toggle = (id) => setPicked((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id]));
   let title, body, action;
   if (sheet.type === 'log') {
-    const items = E.habitList(player).filter((h) => h.when === 'lastNight' && (h.freq.type !== 'roster' || E.bixTurn(date) === player.id));
+    const away = E.inHoliday(player, date);
+    const items = away ? [] : E.habitList(player, date).filter((h) => h.when === 'lastNight' && (h.freq.type !== 'roster' || E.bixTurn(date) === player.id));
     const doneAlready = week[date]?.habits || {};
     title = `Tonight's jobs for ${player.name}`;
-    body = <><p className="muted">Ticked jobs count straight away, already approved. He won't need to tick them tomorrow.</p>
+    body = <><p className="muted">{away ? `He's on holiday (${away.label}), so there are no jobs tonight.` : "Ticked jobs count straight away, already approved. He won't need to tick them tomorrow."}</p>
       {items.map((h) => <label key={h.id} className="row panel" style={{ minHeight: 52 }}><input type="checkbox" disabled={!!doneAlready[h.id]} checked={!!doneAlready[h.id] || picked.includes(h.id)} onChange={() => toggle(h.id)} style={{ width: 24, height: 24 }} /><span className="grow">{h.name}{h.sub && h.id !== 'feedBix' ? ` (${h.sub})` : ''}</span><span className="muted" style={{ fontSize: 14 }}>{doneAlready[h.id] ? 'Logged' : h.coins ? `+${h.coins} koins` : `+${h.xp} XP`}</span></label>)}</>;
     action = () => run(() => actions.logEvening(player.id, picked, by), 'Logged');
   } else if (sheet.type === 'excuse') {
@@ -278,7 +282,7 @@ function BoySheet({ store, sheet, player, actions, run, busy, by, close }) {
     action = () => run(async () => { for (const id of picked) await actions.excuse(player.id, date, id, by); }, 'Excused');
   } else if (sheet.type === 'spot') {
     const dates = [date, D.addDays(date, -1)];
-    const rows = dates.flatMap((d) => Object.entries(week[d]?.habits || {}).filter(([id, v]) => v.status === 'done' && !v.loggedBy && E.habitList(player).find((h) => h.id === id && h.kind === 'honour')).map(([id]) => ({ d, id })));
+    const rows = dates.flatMap((d) => Object.entries(week[d]?.habits || {}).filter(([id, v]) => v.status === 'done' && !v.loggedBy && E.habitList(player, d).find((h) => h.id === id && h.kind === 'honour')).map(([id]) => ({ d, id })));
     title = `Spot check ${player.name}`;
     body = <><p className="muted">Only for habits you know weren't done. He loses double the XP and 5 Heart, and his Heart shield cracks. Fibbing always costs more than the miss.</p>
       {rows.length ? rows.map((r) => <label key={r.d + r.id} className="row panel" style={{ minHeight: 52 }}><input type="radio" name="spot" checked={picked[0] === `${r.d}|${r.id}`} onChange={() => setPicked([`${r.d}|${r.id}`])} style={{ width: 24, height: 24 }} /><span className="grow">{HABIT_BY_ID[r.id]?.name}</span><span className="muted" style={{ fontSize: 14 }}>{r.d === date ? 'today' : 'yesterday'}</span></label>) : <p className="panel muted">No honour habits ticked today or yesterday.</p>}</>;

@@ -27,6 +27,18 @@ export const HABIT_EVENTS = {
     setback: 'You forget the new move.',
     disaster: 'Your grading gets pushed back a month.'
   },
+  swimming: {
+    lucky: 'Your coach moves you up a level.',
+    good: 'You swim a whole lap without stopping.',
+    setback: 'You swallow a mouthful of pool water.',
+    disaster: "You've missed so many lessons you have to repeat the level."
+  },
+  climbing: {
+    lucky: 'You reach the top of the hardest wall in the gym.',
+    good: 'You work out a new route and make it to the top.',
+    setback: 'Your arms get tired halfway up.',
+    disaster: "You've missed so much that the beginner wall feels hard again."
+  },
   bike: {
     lucky: 'You ride the whole park loop without stopping.',
     good: 'You find a new bike track at the park.',
@@ -42,7 +54,7 @@ export const HABIT_EVENTS = {
   piano: {
     lucky: 'Your teacher gives you a cool new piece to learn.',
     good: 'The tricky bar finally clicks.',
-    setback: 'Your fingers feel stiff at your lesson.',
+    setback: 'Your hands feel stiff at your lesson.',
     disaster: 'You stumble through your piece at the concert rehearsal.'
   },
   reading: {

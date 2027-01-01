@@ -42,7 +42,7 @@ describe('check-in', () => {
     expect(due.map((x) => x.h.id)).toEqual(['teethAm', 'piano', 'homework', 'reading', 'tennis', 'bike', 'brushBix']);
     const answers = Object.fromEntries(due.map((x) => [x.h.id, 'done']));
     const { player, report } = E.applyCheckin({ player: p, date, todayDoc: null, prevDoc: null, weekDays: {}, answers });
-    expect(report.claims.map((c) => c.habitId)).toEqual(['piano', 'homework', 'tennis', 'bike', 'brushBix']);
+    expect(report.claims.map((c) => c.habitId)).toEqual(['piano', 'homework', 'reading', 'tennis', 'bike', 'brushBix']);
     expect(report.xp).toBe(5 + 15 + 15 + 10 + 15 + 15 + 10);
     expect(player.wallet).toBe(0);
     expect(player.stats.health).toBe(41);
@@ -205,5 +205,125 @@ describe('a perfect week', () => {
     expect(p.streak.count).toBe(7);
     expect(p.streak.shields).toBe(1);
     expect(p.week.start).toBe('2026-11-09');
+  });
+});
+
+describe('New Year 2027: habit plans, holidays and comeback quests', () => {
+  // A boy as he stands on 1 Jan 2027, after the New Year fix.
+  const newYear = () => {
+    const p = E.newPlayer(KAELEN, '2026-11-01');
+    p.stats.brains = 0; p.risk.brains = 6;
+    p.lastGood = { health: '2026-12-31', brains: '2026-12-20', money: '2026-12-31', heart: '2026-12-31' };
+    p.lastFade = { ...p.lastGood };
+    p.fixes = ['rescore-2026-11-12']; // the real players already had this one
+    return E.applyFixes(p, '2027-01-01').player;
+  };
+
+  it('applies the New Year fix once: Brains cracks cleared, plan and Bali holiday set, quest started', () => {
+    const p = newYear();
+    expect(p.fixes).toContain('new-year-2027');
+    expect(p.risk.brains).toBe(0);
+    expect(p.plan.holidays).toEqual([{ from: '2027-01-03', to: '2027-01-14', label: 'Bali' }]);
+    expect(p.quests.brains).toMatchObject({ progress: 0, need: 5 });
+    expect(E.applyFixes(p, '2027-01-02').applied).toEqual([]);
+  });
+
+  it('leaves homework, tennis and swimming out until their dates, and counts music and reading', () => {
+    const p = newYear();
+    const ids = (date) => E.dueToday(p, date, {}).map((x) => x.h.id);
+    expect(ids('2027-01-01')).toEqual(['teethAm', 'piano', 'reading', 'bike', 'brushBix']);
+    // First Monday of February: homework and swimming are back, tennis stays off.
+    expect(ids('2027-02-01')).toEqual(['teethAm', 'piano', 'homework', 'reading', 'swimming', 'bike', 'brushBix']);
+    const reading = E.habitList(p).find((h) => h.id === 'reading');
+    expect(reading).toMatchObject({ kind: 'approved', coins: 10 });
+  });
+
+  it('on holiday offers only reading, which can be skipped without a miss, and no evening jobs', () => {
+    const p = newYear();
+    const date = '2027-01-05';
+    const due = E.dueToday(p, date, {});
+    expect(due.map((x) => x.h.id)).toEqual(['reading']);
+    expect(due[0].optional).toBe(true);
+    expect(E.dueLastNight(p, date, null)).toEqual([]);
+    const { report, player } = E.applyCheckin({ player: p, date, todayDoc: null, prevDoc: null, weekDays: {}, answers: { reading: 'skip' } });
+    expect(report.missed).toEqual([]);
+    expect(player.risk).toEqual(p.risk);
+    expect(E.habitRoll(player, report, Math.random).result).toBeNull();
+  });
+
+  it('holiday reading pays koins on approval and fills the Brains comeback quest', () => {
+    let p = newYear();
+    for (let i = 0; i < 5; i++) {
+      const date = D.addDays('2027-01-04', i);
+      const ci = E.applyCheckin({ player: p, date, todayDoc: null, prevDoc: null, weekDays: {}, answers: { reading: 'done' } });
+      expect(ci.report.claims.map((c) => c.habitId)).toEqual(['reading']);
+      p = ci.player;
+    }
+    expect(p.badges).toContain('Brains Comeback');
+    expect(p.stats.brains).toBeGreaterThanOrEqual(15); // +1 a day and +10 for the quest
+    expect(p.quests.brains).toMatchObject({ progress: 0 }); // still under 30, so a new quest starts
+  });
+
+  it('only counts one quest day per day', () => {
+    let p = newYear();
+    const date = '2027-01-15';
+    p = E.applyCheckin({ player: p, date, todayDoc: null, prevDoc: null, weekDays: {}, answers: { piano: 'done', reading: 'done' } }).player;
+    expect(p.quests.brains.progress).toBe(1);
+  });
+
+  it('freezes the streak over holiday days they skip, without using shields', () => {
+    let p = newYear();
+    p.streak = { count: 46, best: 46, last: '2027-01-02', shields: 0, paused: false };
+    const r = E.completeSession(p, '2027-01-15');
+    expect(r.events.reset).toBe(false);
+    expect(r.player.streak.count).toBe(47);
+  });
+
+  it('does not fade stats during the holiday', () => {
+    const p = newYear();
+    p.stats.health = 80; p.lastGood.health = '2027-01-02'; p.lastFade.health = '2027-01-02';
+    const health = (date) => E.applyFade(p, date).filter((f) => f.stat === 'health');
+    expect(health('2027-01-14')).toEqual([]);
+    expect(health('2027-01-17')).toEqual([{ stat: 'health', by: 1 }]);
+  });
+
+  it('skips check-up rolls on a holiday Sunday but still pays interest', () => {
+    const p = newYear();
+    p.week = { ...p.week, start: '2027-01-04' };
+    p.bank = 1000;
+    const cu = E.checkup({ player: p, date: '2027-01-10', weekDays: {}, rng: Math.random });
+    expect(cu.result.holiday).toBe(true);
+    expect(cu.result.rolls).toEqual([]);
+    expect(cu.result.interest).toBe(20);
+  });
+
+  it('shrinks weekly targets in a week cut short by the holiday', () => {
+    const p = newYear();
+    const piano = E.habitList(p).find((h) => h.id === 'piano');
+    expect(E.weeklyTarget(p, piano, '2027-01-15')).toBe(2); // Fri-Sun only: 5 x 3/7
+    expect(E.weeklyTarget(p, piano, '2027-01-18')).toBe(5);
+    const due = E.dueToday(p, '2027-01-16', {}).find((x) => x.h.id === 'piano');
+    expect(due.prog).toMatchObject({ target: 2, needed: 2, daysLeft: 2, mustToday: true });
+  });
+
+  it('allows a Food Adventure every day on holiday and once a week otherwise', () => {
+    let p = newYear();
+    p = E.foodClaim(p, { food: 'Nasi goreng', rating: 'Yum', date: '2027-01-05' }).player;
+    expect(E.foodUsed(p, '2027-01-05')).toBe(true);
+    expect(E.foodUsed(p, '2027-01-06')).toBe(false);
+    p = E.foodClaim(p, { food: 'Sate', rating: 'Yum', date: '2027-01-06' }).player;
+    p = E.foodClaim(p, { food: 'Kiwi', rating: 'Okay', date: '2027-01-19' }).player;
+    expect(() => E.foodClaim(p, { food: 'Fig', rating: 'Okay', date: '2027-01-21' })).toThrow();
+  });
+
+  it('saves plans from the Habits page with sensible limits', () => {
+    const p0 = newYear();
+    const p = E.setPlan(p0, { habits: { ...p0.plan.habits, climbing: { on: true, target: 12 }, teethAm: { target: 3 }, nope: { on: true } }, holidays: [{ from: '2027-04-10', to: '2027-04-01' }, { from: '2027-04-05', to: '2027-04-12', label: 'Easter' }] });
+    expect(p.plan.habits.climbing).toEqual({ on: true, target: 7 });
+    expect(p.plan.habits.teethAm).toBeUndefined();
+    expect(p.plan.habits.nope).toBeUndefined();
+    expect(p.plan.holidays).toEqual([{ from: '2027-04-05', to: '2027-04-12', label: 'Easter' }]);
+    expect(E.dueToday(p, '2027-01-01', {}).map((x) => x.h.id)).toContain('climbing');
+    expect(E.dueToday(p, '2027-01-01', {}).map((x) => x.h.id)).not.toContain('homework');
   });
 });
